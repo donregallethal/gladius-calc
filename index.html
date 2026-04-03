@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gladius Risk</title>
+<meta name="description" content="Pre-trade risk calculator for XAU/USD" />
+<meta name="theme-color" content="#0a0a0a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="Gladius Risk" />
+<link rel="manifest" href="#" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;500;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1c1c1c;
+    --border: #2a2a2a;
+    --gold: #C9A84C;
+    --gold-dim: #8a6e30;
+    --green: #2ecc71;
+    --red: #e74c3c;
+    --text: #f0ede6;
+    --muted: #666;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  header {
+    padding: 1.25rem 1.5rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    background: var(--gold);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-mark svg { width: 18px; height: 18px; }
+
+  .logo-text {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+    margin-top: 1px;
+  }
+
+  .live-price {
+    text-align: right;
+  }
+
+  .live-price .pair {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  .live-price .price {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  main {
+    flex: 1;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    max-width: 480px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .section-title {
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 0.6rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .field input,
+  .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+    padding: 8px 10px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .field input:focus,
+  .field select:focus {
+    border-color: var(--gold-dim);
+  }
+
+  .field select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+    cursor: pointer;
+  }
+
+  .direction-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .dir-btn {
+    padding: 8px 10px;
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+    border: none;
+    background: transparent;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+
+  .dir-btn.active-long {
+    background: rgba(46,204,113,0.15);
+    color: var(--green);
+  }
+
+  .dir-btn.active-short {
+    background: rgba(231,76,60,0.15);
+    color: var(--red);
+  }
+
+  .output-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .output-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .output-card.highlight {
+    border-color: var(--gold-dim);
+    background: rgba(201,168,76,0.06);
+  }
+
+  .output-label {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .output-val {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.1;
+  }
+
+  .output-card.highlight .output-val {
+    color: var(--gold);
+  }
+
+  .output-sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-top: 1px;
+  }
+
+  .rr-section { margin-top: 0.1rem; }
+
+  .rr-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+
+  .rr-track {
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .rr-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--gold);
+    transition: width 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .detail-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 16px;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .detail-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+
+  .detail-item .dk { color: var(--muted); }
+  .detail-item .dv { color: var(--text); font-weight: 700; }
+  .detail-item .dv.pos { color: var(--green); }
+  .detail-item .dv.neg { color: var(--red); }
+
+  .warn-box {
+    background: rgba(201,168,76,0.08);
+    border: 1px solid var(--gold-dim);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--gold);
+    display: none;
+    line-height: 1.5;
+  }
+
+  .lot-cta {
+    background: var(--gold);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+    margin-top: 0.25rem;
+  }
+
+  .lot-cta .cta-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: rgba(0,0,0,0.55);
+    font-family: var(--mono);
+    margin-bottom: 3px;
+  }
+
+  .lot-cta .cta-val {
+    font-family: var(--mono);
+    font-size: 32px;
+    font-weight: 700;
+    color: #0a0a0a;
+    line-height: 1;
+  }
+
+  .lot-cta .cta-sub {
+    font-size: 11px;
+    color: rgba(0,0,0,0.45);
+    font-family: var(--mono);
+    margin-top: 4px;
+  }
+
+  footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--muted);
+    letter-spacing: 0.06em;
+  }
+
+  .pulse {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    margin-right: 5px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M9 2L14 6V12L9 16L4 12V6L9 2Z" stroke="#0a0a0a" stroke-width="1.5" fill="none"/>
+        <path d="M9 5L12 7.5V11L9 13.5L6 11V7.5L9 5Z" fill="#0a0a0a"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-text">Gladius Risk</div>
+      <div class="logo-sub">XAU/USD · Pre-trade</div>
+    </div>
+  </div>
+  <div class="live-price">
+    <div class="pair">XAUUSD</div>
+    <div class="price" id="livePrice">—</div>
+  </div>
+</header>
+
+<main>
+
+  <div>
+    <div class="section-title">Account</div>
+    <div class="card">
+      <div class="field-grid">
+        <div class="field">
+          <label>Balance ($)</label>
+          <input type="number" id="balance" value="24930" step="1" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label>Risk %</label>
+          <input type="number" id="riskPct" value="1" step="0.1" min="0.1" max="5" inputmode="decimal" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-title">Trade levels</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="field-grid">
+        <div class="field">
+          <label>Entry price</label>
+          <input type="number" id="entry" value="4676" step="0.1" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label>Stop loss</label>
+          <input type="number" id="sl" value="4650" step="0.1" inputmode="decimal" />
+        </div>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label>Take profit</label>
+          <input type="number" id="tp" value="4840" step="0.1" inputmode="decimal" />
+        </div>
+        <div class="field">
+          <label>Direction</label>
+          <div class="direction-toggle">
+            <button class="dir-btn active-long" id="btnLong" onclick="setDir('long')">LONG</button>
+            <button class="dir-btn" id="btnShort" onclick="setDir('short')">SHORT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="warn-box" id="warnBox"></div>
+
+  <div>
+    <div class="section-title">Enter this in GooeyPro</div>
+    <div class="lot-cta">
+      <div class="cta-label">Lot size</div>
+      <div class="cta-val" id="lotBig">0.10</div>
+      <div class="cta-sub" id="lotSub">$249 risk · 1.0%</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="section-title">Breakdown</div>
+    <div class="card">
+      <div class="output-grid">
+        <div class="output-card">
+          <div class="output-label">Dollar risk</div>
+          <div class="output-val" id="dollarRisk">$249</div>
+          <div class="output-sub" id="riskSub">1% of bal</div>
+        </div>
+        <div class="output-card highlight">
+          <div class="output-label">Lot size</div>
+          <div class="output-val" id="lotSmall">0.10</div>
+          <div class="output-sub">lots</div>
+        </div>
+        <div class="output-card">
+          <div class="output-label">R:R</div>
+          <div class="output-val" id="rrVal">6.3R</div>
+          <div class="output-sub" id="rrSub">if TP hit</div>
+        </div>
+      </div>
+
+      <div class="rr-section" style="margin-top:1rem;">
+        <div class="rr-labels">
+          <span>SL</span>
+          <span id="rrMid">6.3R</span>
+          <span>TP</span>
+        </div>
+        <div class="rr-track">
+          <div class="rr-fill" id="rrFill" style="width:86%"></div>
+        </div>
+      </div>
+
+      <div class="detail-row">
+        <div class="detail-item"><span class="dk">SL dist</span><span class="dv" id="slDist">26.0 pts</span></div>
+        <div class="detail-item"><span class="dk">TP dist</span><span class="dv" id="tpDist">164.0 pts</span></div>
+        <div class="detail-item"><span class="dk">Max loss</span><span class="dv neg" id="maxLoss">-$249</span></div>
+        <div class="detail-item"><span class="dk">Max gain</span><span class="dv pos" id="maxGain">+$1,576</span></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <span class="pulse"></span>gladius prime · 1 lot = 100 oz · gooey pro
+</footer>
+
+<script>
+  let direction = 'long';
+
+  function setDir(d) {
+    direction = d;
+    document.getElementById('btnLong').className = 'dir-btn' + (d === 'long' ? ' active-long' : '');
+    document.getElementById('btnShort').className = 'dir-btn' + (d === 'short' ? ' active-short' : '');
+    calc();
+  }
+
+  const inputs = ['balance','riskPct','entry','sl','tp'];
+  inputs.forEach(id => document.getElementById(id).addEventListener('input', calc));
+
+  function fmt(n) { return n.toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:0}); }
+
+  function calc() {
+    const balance = parseFloat(document.getElementById('balance').value) || 0;
+    const riskPct = parseFloat(document.getElementById('riskPct').value) || 1;
+    const entry   = parseFloat(document.getElementById('entry').value) || 0;
+    const sl      = parseFloat(document.getElementById('sl').value) || 0;
+    const tp      = parseFloat(document.getElementById('tp').value) || 0;
+
+    const warn = document.getElementById('warnBox');
+    const dollarRisk = balance * (riskPct / 100);
+    const slDist = Math.abs(entry - sl);
+    const tpDist = tp > 0 ? Math.abs(tp - entry) : 0;
+
+    let warnMsg = '';
+    if (slDist === 0) { warnMsg = 'Entry and stop loss are the same — set your SL.'; }
+    else if (direction === 'long' && sl >= entry) { warnMsg = 'Long trade: stop loss must be BELOW entry price.'; }
+    else if (direction === 'short' && sl <= entry) { warnMsg = 'Short trade: stop loss must be ABOVE entry price.'; }
+    else if (tp > 0 && direction === 'long' && tp <= entry) { warnMsg = 'Long trade: take profit must be ABOVE entry price.'; }
+    else if (tp > 0 && direction === 'short' && tp >= entry) { warnMsg = 'Short trade: take profit must be BELOW entry price.'; }
+
+    if (warnMsg) {
+      warn.style.display = 'block';
+      warn.textContent = warnMsg;
+    } else {
+      warn.style.display = 'none';
+    }
+
+    const lotSize = slDist > 0 ? dollarRisk / (slDist * 100) : 0;
+    const rr = tpDist > 0 && slDist > 0 ? tpDist / slDist : 0;
+    const maxGain = lotSize * tpDist * 100;
+    const barW = rr > 0 ? Math.min((rr / (rr + 1)) * 100, 97) : 0;
+
+    document.getElementById('dollarRisk').textContent = '$' + fmt(dollarRisk);
+    document.getElementById('riskSub').textContent = riskPct.toFixed(1) + '% of bal';
+    document.getElementById('lotBig').textContent = lotSize.toFixed(2);
+    document.getElementById('lotSmall').textContent = lotSize.toFixed(2);
+    document.getElementById('lotSub').textContent = '$' + fmt(dollarRisk) + ' risk · ' + riskPct.toFixed(1) + '%';
+    document.getElementById('rrVal').textContent = rr > 0 ? rr.toFixed(1) + 'R' : '—';
+    document.getElementById('rrMid').textContent = rr > 0 ? rr.toFixed(1) + 'R' : '—';
+    document.getElementById('rrSub').textContent = rr > 0 ? '+$' + fmt(maxGain) : 'add TP';
+    document.getElementById('rrFill').style.width = barW + '%';
+    document.getElementById('slDist').textContent = slDist.toFixed(1) + ' pts';
+    document.getElementById('tpDist').textContent = tpDist > 0 ? tpDist.toFixed(1) + ' pts' : '—';
+    document.getElementById('maxLoss').textContent = '-$' + fmt(dollarRisk);
+    document.getElementById('maxGain').textContent = rr > 0 ? '+$' + fmt(maxGain) : '—';
+  }
+
+  calc();
+
+  if ('serviceWorker' in navigator) {
+    const sw = `
+      self.addEventListener('install', e => self.skipWaiting());
+      self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+    `;
+    const blob = new Blob([sw], {type: 'application/javascript'});
+    const swUrl = URL.createObjectURL(blob);
+    navigator.serviceWorker.register(swUrl);
+  }
+
+  const manifest = {
+    name: 'Gladius Risk',
+    short_name: 'Gladius',
+    start_url: '.',
+    display: 'standalone',
+    background_color: '#0a0a0a',
+    theme_color: '#0a0a0a',
+    icons: [{
+      src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230a0a0a'/%3E%3Cpolygon points='96,24 152,64 152,128 96,168 40,128 40,64' stroke='%23C9A84C' stroke-width='8' fill='none'/%3E%3Cpolygon points='96,52 132,76 132,116 96,140 60,116 60,76' fill='%23C9A84C'/%3E%3C/svg%3E",
+      sizes: '192x192',
+      type: 'image/svg+xml'
+    }]
+  };
+  const mBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+  const mUrl = URL.createObjectURL(mBlob);
+  const mLink = document.createElement('link');
+  mLink.rel = 'manifest';
+  mLink.href = mUrl;
+  document.head.appendChild(mLink);
+</script>
+</body>
+</html>
